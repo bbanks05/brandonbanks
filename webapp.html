@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trout Swim</title>
+    <style>
+        :root {
+            color: #173c46;
+            background: #dceef2;
+            font-family: Arial, Helvetica, sans-serif;
+            line-height: 1.5;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            display: grid;
+            min-height: 100vh;
+            margin: 0;
+            padding: 1.5rem;
+            place-items: center;
+            background: linear-gradient(160deg, #e8f5f3, #c8e3e8);
+        }
+
+        .game-card {
+            width: min(980px, 100%);
+            padding: clamp(1.1rem, 3vw, 2rem);
+            background: #fffdf8;
+            border: 1px solid #d5c7ac;
+            border-radius: 22px;
+            box-shadow: 0 18px 48px rgb(23 60 70 / 16%);
+        }
+
+        .game-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .eyebrow {
+            margin: 0 0 0.25rem;
+            color: #548087;
+            font-size: 0.76rem;
+            font-weight: 800;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+        }
+
+        h1 {
+            margin: 0;
+            color: #174e57;
+            font-size: clamp(2rem, 5vw, 3rem);
+            line-height: 1.1;
+        }
+
+        .subtitle {
+            margin: 0.45rem 0 0;
+            color: #587176;
+        }
+
+        .score-box {
+            flex: 0 0 auto;
+            min-width: 112px;
+            padding: 0.6rem 1rem;
+            color: #fffdf8;
+            background: #246b72;
+            border-radius: 14px;
+            text-align: center;
+        }
+
+        .score-label {
+            display: block;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        #score {
+            display: block;
+            font-size: 1.5rem;
+            font-variant-numeric: tabular-nums;
+            font-weight: 800;
+            line-height: 1.2;
+        }
+
+        .game-board {
+            position: relative;
+            overflow: hidden;
+            border: 3px solid #b7d1ca;
+            border-radius: 16px;
+            background: #5aaebb;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            aspect-ratio: 900 / 430;
+        }
+
+        .overlay {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            padding: 1rem;
+            place-items: center;
+            background: rgb(14 55 65 / 34%);
+        }
+
+        .overlay.is-hidden {
+            display: none;
+        }
+
+        .overlay-card {
+            width: min(390px, 100%);
+            padding: 1.5rem;
+            background: #fffdf8;
+            border: 1px solid #d5c7ac;
+            border-radius: 18px;
+            box-shadow: 0 12px 30px rgb(0 0 0 / 18%);
+            text-align: center;
+        }
+
+        .overlay-card h2 {
+            margin: 0 0 0.45rem;
+            color: #174e57;
+            font-size: 1.55rem;
+        }
+
+        .overlay-card p {
+            margin: 0 0 1rem;
+            color: #587176;
+        }
+
+        button {
+            font: inherit;
+        }
+
+        .primary-button,
+        .direction-button {
+            color: #fffdf8;
+            background: #246b72;
+            border: 0;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 700;
+            transition: background-color 140ms ease, transform 140ms ease;
+        }
+
+        .primary-button {
+            padding: 0.75rem 1.2rem;
+        }
+
+        .primary-button:hover,
+        .direction-button:hover {
+            background: #174e57;
+        }
+
+        .primary-button:active,
+        .direction-button:active {
+            transform: translateY(1px);
+        }
+
+        button:focus-visible {
+            outline: 3px solid #e6a14a;
+            outline-offset: 3px;
+        }
+
+        .control-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .control-help {
+            margin: 0;
+            color: #587176;
+            font-size: 0.92rem;
+        }
+
+        .direction-buttons {
+            display: flex;
+            flex: 0 0 auto;
+            gap: 0.6rem;
+        }
+
+        .direction-button {
+            min-width: 116px;
+            padding: 0.7rem 0.85rem;
+            touch-action: none;
+            user-select: none;
+        }
+
+        .game-footer {
+            margin-top: 1.5rem;
+            padding-top: 1rem;
+            border-top: 1px solid #d5c7ac;
+            text-align: center;
+        }
+
+        .game-footer a {
+            display: inline-block;
+            padding: 0.65rem 1.2rem;
+            color: #fffdf8;
+            background: #34777a;
+            border-radius: 999px;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .game-footer a:hover,
+        .game-footer a:focus-visible {
+            color: #fffdf8;
+            background: #254b4d;
+            text-decoration: underline;
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            clip-path: inset(50%);
+        }
+
+        @media (max-width: 640px) {
+            body {
+                padding: 0.75rem;
+            }
+
+            .game-header,
+            .control-row {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .score-box {
+                align-self: flex-end;
+                margin-top: -0.5rem;
+            }
+
+            .direction-buttons {
+                width: 100%;
+            }
+
+            .direction-button {
+                flex: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="game-card">
+        <header class="game-header">
+            <div>
+                <p class="eyebrow">Freshwater arcade</p>
+                <h1>Trout Swim</h1>
+                <p class="subtitle">Keep swimming, dodge the river obstacles, and see how far you get.</p>
+            </div>
+            <div class="score-box" aria-label="Current score">
+                <span class="score-label">Distance</span>
+                <span id="score">0</span>
+            </div>
+        </header>
+
+        <div class="game-board">
+            <canvas id="gameCanvas" width="900" height="430" role="img" aria-label="A trout swimming through a river, avoiding lily pads, rocks, and logs."></canvas>
+            <div class="overlay" id="overlay">
+                <div class="overlay-card">
+                    <h2 id="overlayTitle">Ready to swim?</h2>
+                    <p id="overlayMessage">Tap Up near the surface to jump over lily pads. Underwater, hold Up to swim up or Down to dive; the fish stays at its depth when you release.</p>
+                    <button class="primary-button" id="actionButton" type="button">Start Swimming</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="control-row">
+            <p class="control-help"><strong>Controls:</strong> Near the surface, tap Up Arrow / W to jump; underwater, hold Up or Down to steer.</p>
+            <div class="direction-buttons" aria-label="Touch controls">
+                <button class="direction-button" id="upButton" type="button" aria-label="Swim up or jump near the surface">Up &uarr;</button>
+                <button class="direction-button" id="downButton" type="button" aria-label="Dive down">Down &darr;</button>
+            </div>
+        </div>
+        <footer class="game-footer">
+            <a href="fromscratch.html">Back to Fishing Page</a>
+        </footer>
+        <p class="sr-only" id="gameStatus" aria-live="polite">Ready to play.</p>
+    </main>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const context = canvas.getContext("2d");
+        const overlay = document.getElementById("overlay");
+        const overlayTitle = document.getElementById("overlayTitle");
+        const overlayMessage = document.getElementById("overlayMessage");
+        const actionButton = document.getElementById("actionButton");
+        const scoreLabel = document.getElementById("score");
+        const gameStatus = document.getElementById("gameStatus");
+
+        if (!context) {
+            throw new Error("This browser does not support the canvas needed to play Trout Swim.");
+        }
+
+        const WIDTH = canvas.width;
+        const HEIGHT = canvas.height;
+        const SURFACE_Y = 102;
+        const FISH_X = 178;
+        const FISH_RADIUS_X = 42;
+        const FISH_RADIUS_Y = 16;
+        const SWIM_DEPTH = 178;
+        const JUMP_ZONE_BOTTOM = SWIM_DEPTH + 12;
+        const AIRBORNE_TOP = 18;
+        const JUMP_VELOCITY = -900;
+        const input = {
+            keys: { up: false, down: false },
+            buttons: { up: false, down: false },
+            jumpRequested: false
+        };
+
+        let fishY = SWIM_DEPTH;
+        let verticalVelocity = 0;
+        let airborne = false;
+        let obstacles = [];
+        let elapsed = 0;
+        let distance = 0;
+        let speed = 330;
+        let spawnTimer = 1.1;
+        let running = false;
+        let previousTime = 0;
+        let animationFrame = 0;
+        let shownScore = -1;
+
+        function drawBackground() {
+            const sky = context.createLinearGradient(0, 0, 0, SURFACE_Y + 18);
+            sky.addColorStop(0, "#d8f0e9");
+            sky.addColorStop(1, "#b8e3df");
+            context.fillStyle = sky;
+            context.fillRect(0, 0, WIDTH, SURFACE_Y + 18);
+
+            context.fillStyle = "#8ab7a0";
+            context.beginPath();
+            context.moveTo(0, SURFACE_Y + 8);
+            context.quadraticCurveTo(180, 62, 350, SURFACE_Y + 10);
+            context.quadraticCurveTo(560, 65, 900, SURFACE_Y + 6);
+            context.lineTo(WIDTH, SURFACE_Y + 34);
+            context.lineTo(0, SURFACE_Y + 34);
+            context.closePath();
+            context.fill();
+
+            const water = context.createLinearGradient(0, SURFACE_Y, 0, HEIGHT);
+            water.addColorStop(0, "#58b4bf");
+            water.addColorStop(0.55, "#31889c");
+            water.addColorStop(1, "#14556d");
+            context.fillStyle = water;
+            context.fillRect(0, SURFACE_Y + 16, WIDTH, HEIGHT - SURFACE_Y);
+
+            context.strokeStyle = "rgba(228, 255, 246, 0.68)";
+            context.lineWidth = 3;
+            context.beginPath();
+            context.moveTo(0, SURFACE_Y + 10);
+            for (let x = 0; x <= WIDTH; x += 24) {
+                context.lineTo(x, SURFACE_Y + 10 + Math.sin(x * 0.035 + elapsed * 2.2) * 3);
+            }
+            context.stroke();
+
+            for (let i = 0; i < 13; i++) {
+                const travel = (elapsed * (70 + i * 7) + i * 109) % (WIDTH + 120);
+                const x = WIDTH - travel;
+                const y = 145 + (i * 39) % 205;
+                context.strokeStyle = `rgba(218, 250, 239, ${0.12 + (i % 3) * 0.05})`;
+                context.lineWidth = 2;
+                context.beginPath();
+                context.moveTo(x, y);
+                context.lineTo(x + 32 + (i % 4) * 9, y);
+                context.stroke();
+            }
+
+            context.fillStyle = "#234f59";
+            context.beginPath();
+            context.moveTo(0, HEIGHT - 34);
+            for (let x = 0; x <= WIDTH; x += 30) {
+                context.lineTo(x, HEIGHT - 30 + Math.sin(x * 0.018) * 11);
+            }
+            context.lineTo(WIDTH, HEIGHT);
+            context.lineTo(0, HEIGHT);
+            context.closePath();
+            context.fill();
+
+            for (let i = 0; i < 9; i++) {
+                const x = 28 + i * 112;
+                const plantHeight = 28 + (i % 3) * 13;
+                context.strokeStyle = "rgba(104, 183, 142, 0.78)";
+                context.lineWidth = 4;
+                context.beginPath();
+                context.moveTo(x, HEIGHT - 27);
+                context.quadraticCurveTo(x + (i % 2 ? 8 : -8), HEIGHT - plantHeight, x + (i % 2 ? 17 : -16), HEIGHT - plantHeight - 12);
+                context.moveTo(x + 4, HEIGHT - 26);
+                context.quadraticCurveTo(x + 20, HEIGHT - plantHeight, x + 23, HEIGHT - plantHeight - 5);
+                context.stroke();
+            }
+        }
+
+        function drawLilyPad(obstacle) {
+            const x = obstacle.x;
+            const padY = SURFACE_Y + 4;
+
+            context.strokeStyle = "#477f56";
+            context.lineWidth = 4;
+            for (let i = 0; i < 4; i++) {
+                const rootX = x + 27 + i * 12;
+                context.beginPath();
+                context.moveTo(rootX, padY + 9);
+                context.bezierCurveTo(rootX - 10, padY + 42, rootX + 13, padY + 72, rootX + (i - 1) * 4, obstacle.bottom);
+                context.stroke();
+            }
+
+            context.fillStyle = "#39835b";
+            context.beginPath();
+            context.ellipse(x + 42, padY, 42, 13, -0.06, 0, Math.PI * 2);
+            context.fill();
+            context.fillStyle = "#66a967";
+            context.beginPath();
+            context.ellipse(x + 37, padY - 3, 25, 6, -0.08, 0, Math.PI * 2);
+            context.fill();
+
+            context.strokeStyle = "rgba(227, 247, 185, 0.75)";
+            context.lineWidth = 1.5;
+            context.beginPath();
+            context.moveTo(x + 43, padY);
+            context.lineTo(x + 18, padY - 6);
+            context.moveTo(x + 43, padY);
+            context.lineTo(x + 38, padY - 10);
+            context.moveTo(x + 43, padY);
+            context.lineTo(x + 66, padY - 6);
+            context.stroke();
+        }
+
+        function drawRock(obstacle) {
+            const x = obstacle.x;
+            const y = obstacle.y;
+            if (obstacle.tall) {
+                context.fillStyle = "#455d5e";
+                context.beginPath();
+                context.moveTo(x + 22, y + 10);
+                context.lineTo(x + 7, y + 48);
+                context.lineTo(x + 18, y + 91);
+                context.lineTo(x + 8, y + 132);
+                context.lineTo(x + 35, y + 170);
+                context.lineTo(x + 83, y + 170);
+                context.lineTo(x + 103, y + 130);
+                context.lineTo(x + 91, y + 80);
+                context.lineTo(x + 105, y + 42);
+                context.lineTo(x + 78, y + 10);
+                context.closePath();
+                context.fill();
+            }
+            context.fillStyle = "#536b6a";
+            context.beginPath();
+            context.ellipse(x + 27, y + 34, 30, 22, -0.2, 0, Math.PI * 2);
+            context.ellipse(x + 59, y + 26, 34, 30, 0.18, 0, Math.PI * 2);
+            context.ellipse(x + 89, y + 38, 27, 19, 0.05, 0, Math.PI * 2);
+            context.fill();
+            context.fillStyle = "rgba(203, 222, 196, 0.42)";
+            context.beginPath();
+            context.ellipse(x + 52, y + 18, 13, 5, -0.3, 0, Math.PI * 2);
+            context.ellipse(x + 87, y + 29, 9, 4, 0.2, 0, Math.PI * 2);
+            context.fill();
+        }
+
+        function drawLog(obstacle) {
+            const x = obstacle.x;
+            const y = obstacle.y;
+            context.lineCap = "round";
+            context.strokeStyle = "#71563d";
+            context.lineWidth = 24;
+            context.beginPath();
+            context.moveTo(x + 5, y + 32);
+            context.lineTo(x + 96, y + 22);
+            context.stroke();
+            context.strokeStyle = "#a17b51";
+            context.lineWidth = 4;
+            context.beginPath();
+            context.moveTo(x + 20, y + 25);
+            context.lineTo(x + 78, y + 19);
+            context.moveTo(x + 63, y + 22);
+            context.lineTo(x + 76, y + 2);
+            context.stroke();
+            context.lineCap = "butt";
+        }
+
+        function drawFish() {
+            const bob = running ? Math.sin(elapsed * 9) * 2 : 0;
+            const y = fishY + bob;
+            context.save();
+            context.translate(FISH_X, y);
+
+            context.fillStyle = "#d67c42";
+            context.beginPath();
+            context.moveTo(-35, 0);
+            context.lineTo(-69, -25);
+            context.lineTo(-64, 0);
+            context.lineTo(-69, 24);
+            context.closePath();
+            context.fill();
+
+            const body = context.createLinearGradient(-38, -20, 42, 18);
+            body.addColorStop(0, "#d7a260");
+            body.addColorStop(0.48, "#f2c27e");
+            body.addColorStop(1, "#bf663b");
+            context.fillStyle = body;
+            context.beginPath();
+            context.ellipse(0, 0, FISH_RADIUS_X, FISH_RADIUS_Y, 0, 0, Math.PI * 2);
+            context.fill();
+            context.strokeStyle = "#874d37";
+            context.lineWidth = 2;
+            context.stroke();
+
+            context.fillStyle = "#a94f38";
+            context.beginPath();
+            context.moveTo(-12, -16);
+            context.lineTo(3, -34);
+            context.lineTo(17, -17);
+            context.closePath();
+            context.fill();
+            context.beginPath();
+            context.moveTo(-8, 15);
+            context.lineTo(8, 29);
+            context.lineTo(20, 13);
+            context.closePath();
+            context.fill();
+            context.beginPath();
+            context.moveTo(-4, 1);
+            context.lineTo(14, 17);
+            context.lineTo(21, 1);
+            context.closePath();
+            context.fill();
+
+            context.strokeStyle = "rgba(108, 61, 43, 0.8)";
+            context.lineWidth = 2;
+            context.beginPath();
+            context.arc(14, 0, 15, -1.08, 1.08);
+            context.stroke();
+
+            context.fillStyle = "#6e4434";
+            for (const spot of [[-20, -8], [-7, -11], [5, -8], [-15, 5], [2, 6], [18, -7]]) {
+                context.beginPath();
+                context.arc(spot[0], spot[1], 2.2, 0, Math.PI * 2);
+                context.fill();
+            }
+
+            context.fillStyle = "#fff8e7";
+            context.beginPath();
+            context.arc(27, -6, 5.2, 0, Math.PI * 2);
+            context.fill();
+            context.fillStyle = "#24383b";
+            context.beginPath();
+            context.arc(29, -6, 2.4, 0, Math.PI * 2);
+            context.fill();
+
+            context.strokeStyle = "#854a38";
+            context.lineWidth = 2;
+            context.beginPath();
+            context.moveTo(38, 5);
+            context.quadraticCurveTo(44, 8, 47, 5);
+            context.stroke();
+            context.restore();
+        }
+
+        function draw() {
+            drawBackground();
+            for (const obstacle of obstacles) {
+                if (obstacle.type === "lily") {
+                    drawLilyPad(obstacle);
+                } else if (obstacle.type === "rock") {
+                    drawRock(obstacle);
+                } else {
+                    drawLog(obstacle);
+                }
+            }
+            drawFish();
+        }
+
+        function spawnObstacle() {
+            const x = WIDTH + 35;
+            if (Math.random() < 0.56) {
+                obstacles.push({
+                    type: "lily",
+                    x,
+                    width: 84,
+                    top: 82,
+                    bottom: 220
+                });
+                if (Math.random() < 0.28) {
+                    obstacles.push({
+                        type: "rock",
+                        x: x - 10,
+                        width: 105,
+                        top: 190,
+                        bottom: 380,
+                        y: 198,
+                        tall: true
+                    });
+                }
+            } else {
+                const type = Math.random() < 0.5 ? "rock" : "log";
+                const y = 230 + Math.random() * 90;
+                obstacles.push({
+                    type,
+                    x,
+                    width: 105,
+                    top: type === "rock" ? y - 24 : y - 18,
+                    bottom: type === "rock" ? y + 68 : y + 54,
+                    y
+                });
+            }
+        }
+
+        function update(dt) {
+            elapsed += dt;
+            speed = Math.min(330 + elapsed * 8, 620);
+            distance += speed * dt / 18;
+
+            if (input.jumpRequested && !airborne) {
+                verticalVelocity = JUMP_VELOCITY;
+                airborne = true;
+                input.jumpRequested = false;
+            }
+
+            if (airborne) {
+                const gravity = fishY < SURFACE_Y ? 350 : 1200;
+                verticalVelocity += gravity * dt;
+                fishY += verticalVelocity * dt;
+
+                if (fishY < AIRBORNE_TOP) {
+                    fishY = AIRBORNE_TOP;
+                    verticalVelocity = 0;
+                } else if (verticalVelocity > 0 && fishY >= SWIM_DEPTH) {
+                    fishY = SWIM_DEPTH;
+                    verticalVelocity = 0;
+                    airborne = false;
+                }
+            } else {
+                const direction = Number(input.buttons.down || input.keys.down)
+                    - Number(input.buttons.up || input.keys.up);
+                fishY = Math.max(SURFACE_Y + 18, Math.min(372, fishY + direction * 350 * dt));
+            }
+
+            spawnTimer -= dt;
+            if (spawnTimer <= 0) {
+                spawnObstacle();
+                spawnTimer = Math.max(1.15, 1.8 - elapsed * 0.005) + Math.random() * 0.35;
+            }
+
+            for (const obstacle of obstacles) {
+                obstacle.x -= speed * dt;
+                const overlapsX = obstacle.x < FISH_X + FISH_RADIUS_X - 4
+                    && obstacle.x + obstacle.width > FISH_X - FISH_RADIUS_X + 4;
+                const overlapsY = fishY + FISH_RADIUS_Y > obstacle.top
+                    && fishY - FISH_RADIUS_Y < obstacle.bottom;
+                if (overlapsX && overlapsY) {
+                    endGame();
+                    break;
+                }
+            }
+
+            obstacles = obstacles.filter(obstacle => obstacle.x + obstacle.width > -10);
+            const newScore = Math.floor(distance);
+            if (newScore !== shownScore) {
+                scoreLabel.textContent = String(newScore);
+                shownScore = newScore;
+            }
+        }
+
+        function endGame() {
+            running = false;
+            overlayTitle.textContent = "Splash! Try again?";
+            overlayMessage.textContent = `You swam ${Math.floor(distance)} meters. Keep moving to dodge the next obstacle.`;
+            actionButton.textContent = "Swim Again";
+            gameStatus.textContent = `Game over. You swam ${Math.floor(distance)} meters.`;
+            overlay.classList.remove("is-hidden");
+        }
+
+        function startGame() {
+            fishY = SWIM_DEPTH;
+            verticalVelocity = 0;
+            airborne = false;
+            obstacles = [];
+            elapsed = 0;
+            distance = 0;
+            speed = 330;
+            spawnTimer = 1.05;
+            shownScore = -1;
+            scoreLabel.textContent = "0";
+            input.keys.up = false;
+            input.keys.down = false;
+            input.buttons.up = false;
+            input.buttons.down = false;
+            input.jumpRequested = false;
+            overlayTitle.textContent = "Ready to swim?";
+            overlay.classList.add("is-hidden");
+            gameStatus.textContent = "Game started. Use the up and down controls to avoid obstacles.";
+            running = true;
+            previousTime = performance.now();
+            if (!animationFrame) {
+                animationFrame = requestAnimationFrame(loop);
+            }
+        }
+
+        function loop(now) {
+            if (!running) {
+                animationFrame = 0;
+                return;
+            }
+
+            const dt = Math.min((now - previousTime) / 1000, 0.04);
+            previousTime = now;
+            update(dt);
+            draw();
+
+            if (running) {
+                animationFrame = requestAnimationFrame(loop);
+            } else {
+                animationFrame = 0;
+            }
+        }
+
+        function bindHoldButton(buttonId, direction) {
+            const button = document.getElementById(buttonId);
+            const release = () => {
+                input.buttons[direction] = false;
+            };
+
+            button.addEventListener("pointerdown", event => {
+                event.preventDefault();
+                if (direction === "up" && !input.buttons.up && !airborne && fishY <= JUMP_ZONE_BOTTOM) {
+                    input.jumpRequested = true;
+                }
+                input.buttons[direction] = true;
+                button.setPointerCapture(event.pointerId);
+            });
+            button.addEventListener("pointerup", release);
+            button.addEventListener("pointercancel", release);
+            button.addEventListener("lostpointercapture", release);
+        }
+
+        window.addEventListener("keydown", event => {
+            if (event.code === "ArrowUp" || event.code === "KeyW") {
+                event.preventDefault();
+                if (!input.keys.up && !airborne && fishY <= JUMP_ZONE_BOTTOM) {
+                    input.jumpRequested = true;
+                }
+                input.keys.up = true;
+            } else if (event.code === "ArrowDown" || event.code === "KeyS") {
+                event.preventDefault();
+                input.keys.down = true;
+            }
+        });
+
+        window.addEventListener("keyup", event => {
+            if (event.code === "ArrowUp" || event.code === "KeyW") {
+                input.keys.up = false;
+            } else if (event.code === "ArrowDown" || event.code === "KeyS") {
+                input.keys.down = false;
+            }
+        });
+
+        window.addEventListener("blur", () => {
+            input.keys.up = false;
+            input.keys.down = false;
+            input.buttons.up = false;
+            input.buttons.down = false;
+            input.jumpRequested = false;
+        });
+
+        actionButton.addEventListener("click", startGame);
+        bindHoldButton("upButton", "up");
+        bindHoldButton("downButton", "down");
+        draw();
+    </script>
+</body>
+</html>
